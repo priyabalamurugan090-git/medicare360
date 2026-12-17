@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Patient Dashboard - Medicare360</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="dashboard">
+  <div class="header">
+    <div><h2>Patient Portal — {{ name }}</h2><small id="liveClock">Loading...</small></div>
+    <a href="/logout" class="logout">Logout</a>
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab-btn sos-tab active" onclick="openTab('emergency', this)">Emergency SOS</button>
+    <button type="button" class="tab-btn" onclick="openTab('reminders', this)">Medicine & Fitness</button>
+    <button type="button" class="tab-btn" onclick="openTab('appointments', this)">Appointments & Treatment</button>
+  </div>
+
+  <div id="emergency" class="tab-content active">
+    <div class="sos-banner">
+      <div><h3 style="color:#d93025;">Instant Emergency Dispatch</h3><p>Tap to call ambulance, saved hospital, or family immediately.</p></div>
+      <div style="display:flex; gap:0.7rem; flex-wrap:wrap;">
+        <button type="button" onclick="triggerCall('108 Ambulance', '108')" class="call-btn">Call 108 Ambulance</button>
+        {% if emergency and emergency.hospital_phone %}<button type="button" onclick="triggerCall('{{ emergency.hospital_name }}', '{{ emergency.hospital_phone }}')" class="call-btn hosp">Call {{ emergency.hospital_name }}</button>{% endif %}
+        {% if emergency and emergency.family_phone %}<button type="button" onclick="triggerCall('{{ emergency.family_name }}', '{{ emergency.family_phone }}')" class="call-btn fam">Call {{ emergency.family_name }}</button>{% endif %}
+      </div>
+    </div>
+
+    <h3>Save / Update Emergency & Previous Hospital Details</h3>
+    <form method="POST" action="/save_emergency">
+      <div class="grid-2">
+        <div><label>Blood Group</label><input type="text" name="blood_group" value="{{ emergency.blood_group if emergency else '' }}" required></div>
+        <div><label>Previous Condition / Allergies</label><input type="text" name="medical_history" value="{{ emergency.medical_history if emergency else '' }}"></div>
+        <div><label>Emergency Contact Name</label><input type="text" name="family_name" value="{{ emergency.family_name if emergency else '' }}" required></div>
+        <div><label>Emergency Contact Number</label><input type="tel" name="family_phone" value="{{ emergency.family_phone if emergency else '' }}" required></div>
+        <div><label>Regular Hospital Name</label><input type="text" name="hospital_name" value="{{ emergency.hospital_name if emergency else '' }}" required></div>
+        <div><label>Hospital Emergency Number</label><input type="tel" name="hospital_phone" value="{{ emergency.hospital_phone if emergency else '' }}" required></div>
+      </div>
+      <button type="submit" class="btn">Save Emergency Profile</button>
+    </form>
+  </div>
+
+  <div id="reminders" class="tab-content">
+    <div class="water-box">
+      <div><strong>Daily Water Tracker:</strong> <span id="waterCount">0</span> / 8 Glasses</div>
+      <div><button type="button" class="btn" style="margin:0; background:#0288d1;" onclick="drinkWater()">+ Drink 1 Glass</button> <button type="button" class="btn" style="margin:0; background:#64748b;" onclick="resetWater()">Reset</button></div>
+    </div>
+
+    <h3>Add Tablet, Fitness, or Water Reminder</h3>
+    <form method="POST" action="/add_reminder" class="grid-2">
+      <div><label>Category</label><select name="category"><option value="Tablet / Medicine">Tablet / Medicine</option><option value="Calories & Protein">Calories & Protein</option><option value="Water / Hydration">Water / Hydration</option></select></div>
+      <div><label>Details</label><input type="text" name="title" placeholder="e.g., Dolo 650mg OR 120g Protein" required></div>
+      <div><label>Time / Target</label><input type="text" name="time_or_target" placeholder="e.g., 09:00 AM After Food" required></div>
+      <div style="display:flex; align-items:end;"><button type="submit" class="btn" style="width:100%;">+ Add Reminder</button></div>
+    </form>
+
+    <h3 style="margin-top:2rem;">My Active Reminders</h3>
+    {% for r in reminders %}
+    <div class="card">
+      <div><span class="badge badge-cat">{{ r.category }}</span> <strong>{{ r.title }}</strong></div>
+      <div><strong>{{ r.time_or_target }}</strong> <button type="button" class="btn" style="margin:0; padding:0.4rem 0.8rem; font-size:0.8rem;" onclick="testAlarm('{{ r.title }}')">Test Alarm</button></div>
+    </div>
+    {% else %}<p style="margin-top:1rem; color:#666;">No reminders added yet.</p>{% endfor %}
+  </div>
+
+  <div id="appointments" class="tab-content">
+    <h3>Book New Doctor Appointment</h3>
+    <form method="POST" action="/book_appointment" class="grid-2">
+      <div><label>Select Doctor</label><select name="doctor_name" required>{% for d in doctors %}<option value="{{ d.doctor_name }}">{{ d.doctor_name }} ({{ d.status }} | {{ d.timings }})</option>{% endfor %}</select></div>
+      <div><label>Symptoms</label><input type="text" name="symptoms" placeholder="e.g., Chest pain, Fever" required></div>
+      <div><label>Preferred Date</label><input type="date" name="date" required></div>
+      <div><label>Preferred Time</label><input type="time" name="time" required></div>
+      <button type="submit" class="btn">Request Appointment</button>
+    </form>
+
+    <h3 style="margin-top:2rem;">My Appointments & Approval Status</h3>
+    <table>
+      <tr><th>Doctor</th><th>Date & Time</th><th>Symptoms</th><th>Status</th><th>Treatment / Advice</th></tr>
+      {% for a in appointments %}
+      <tr>
+        <td><strong>{{ a.doctor_name }}</strong></td><td>{{ a.date }} at {{ a.time }}</td><td>{{ a.symptoms }}</td>
+        <td>{% if a.status == 'Accepted' %}<span class="badge badge-accepted">Accepted</span>{% elif a.status == 'Rejected' %}<span class="badge badge-rejected">Rejected</span>{% else %}<span class="badge badge-waiting">Waiting</span>{% endif %}</td>
+        <td style="color:#0f4c81; font-weight:600;">{{ a.prescription }}</td>
+      </tr>
+      {% else %}<tr><td colspan="5">No appointments booked yet.</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+
+<div id="callModal" class="modal-overlay">
+  <div class="modal-box">
+    <h3 id="callTarget" style="color:#d93025;">Connecting...</h3>
+    <h2 id="callNumber" style="margin:0.5rem 0;">108</h2>
+    <p style="font-size:0.85rem; color:#555; margin-bottom:1.2rem;">Sharing Blood Group ({{ emergency.blood_group if emergency else 'N/A' }}) & Medical History...</p>
+    <a id="telLink" href="tel:108" class="call-btn hosp">Open Dialer</a> <button type="button" onclick="closeCall()" class="call-btn">End Call</button>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='patient.js') }}"></script>
+</body>
+</html>
+
