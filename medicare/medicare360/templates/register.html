@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Create Account - HealthPortal</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 0; }
+    body { background: #f0f4f8; display: flex; justify-content: center; align-items: center; height: 100vh; }
+    .register-box { background: #fff; padding: 2.5rem; border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.08); width: 100%; max-width: 400px; }
+    h2 { text-align: center; margin-bottom: 1.5rem; color: #0f4c81; }
+    .input-group { margin-bottom: 1rem; }
+    label { display: block; margin-bottom: 0.4rem; font-weight: 600; font-size: 0.9rem; }
+    input, select { width: 100%; padding: 0.75rem; border: 1px solid #ccc; border-radius: 6px; font-size: 0.95rem; background: #fff; }
+    .btn { width: 100%; padding: 0.8rem; background: #0d7a5f; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 0.5rem; font-size: 1rem; }
+    .btn:hover { background: #095c47; }
+    .error { color: #d93025; text-align: center; margin-top: 0.8rem; font-size: 0.9rem; }
+    .login-link { text-align: center; margin-top: 1.2rem; font-size: 0.9rem; color: #555; }
+    .login-link a { color: #0f4c81; font-weight: 600; text-decoration: none; }
+    .login-link a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="register-box">
+    <h2>Create New Account</h2>
+    <form method="POST" action="/register">
+      <div class="input-group">
+        <label>Full Name</label>
+        <input type="text" name="name" required placeholder="e.g., Dr. Kavitha or Karthik">
+      </div>
+      <div class="input-group">
+        <label>Username</label>
+        <input type="text" name="username" required placeholder="Choose a unique username">
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <input type="password" name="password" required placeholder="Create a password">
+      </div>
+      <div class="input-group">
+        <label>I am a:</label>
+        <select name="role" required>
+          <option value="patient">Patient</option>
+          <option value="doctor">Doctor</option>
+        </select>
+      </div>
+      <button type="submit" class="btn">Register</button>
+    </form>
+
+    {% if error %}
+      <p class="error">{{ error }}</p>
+    {% endif %}
+
+    <div class="login-link">
+      Already have an account? <a href="/">Login here</a>
+    </div>
+  </div>
+</body>
+</html>

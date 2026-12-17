@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Doctor Dashboard - Medicare360</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 0; }
+    body { background: #f0f4f8; padding: 1.5rem; }
+    .dashboard { max-width: 1150px; margin: auto; background: #fff; border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.08); overflow: hidden; }
+    .header { background: #0f4c81; color: #fff; padding: 1.2rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+    .logout { background: rgba(255,255,255,0.2); color: #fff; text-decoration: none; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 600; }
+    
+    .tabs { display: flex; background: #e9eef2; border-bottom: 1px solid #d1d9e0; flex-wrap: wrap; }
+    .tab-btn { padding: 1rem 1.4rem; border: none; background: none; font-size: 0.95rem; font-weight: 600; color: #555; cursor: pointer; border-bottom: 3px solid transparent; }
+    .tab-btn.active { color: #0f4c81; border-bottom-color: #0f4c81; background: #fff; }
+    .tab-btn.alert-tab { color: #d93025; }
+    .tab-btn.alert-tab.active { border-bottom-color: #d93025; background: #fff5f5; }
+
+    .tab-content { padding: 2rem; display: none; }
+    .tab-content.active { display: block; }
+    
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    th, td { text-align: left; padding: 0.85rem; border-bottom: 1px solid #e0e0e0; vertical-align: top; }
+    th { background: #f8fafc; }
+    
+    select, input[type="text"] { padding: 0.55rem; border: 1px solid #ccc; border-radius: 5px; width: 100%; margin-bottom: 0.5rem; }
+    .save-btn { background: #0f4c81; color: #fff; border: none; padding: 0.6rem 1.1rem; border-radius: 5px; cursor: pointer; font-weight: bold; }
+    .save-btn:hover { background: #09355c; }
+    
+    .alert-card { background: #fff5f5; border-left: 5px solid #d93025; padding: 1rem; margin-top: 1rem; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; }
+    .badge-red { background: #d93025; color: #fff; padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.8rem; font-weight: bold; }
+    .checkbox-row { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; margin-bottom: 0.5rem; color: #0d7a5f; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <div class="header">
+      <div>
+        <h2>Doctor Workspace — {{ name }}</h2>
+        <small>Status: <strong>{{ doc_status.status if doc_status else 'Available' }}</strong> ({{ doc_status.timings if doc_status else '10 AM - 5 PM' }})</small>
+      </div>
+      <a href="/logout" class="logout">Logout</a>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="openTab('appointments', this)">📋 Appointment Requests & Rx</button>
+      <button class="tab-btn alert-tab" onclick="openTab('triage', this)">🚨 Emergency Triage ({{ critical_cases|length }})</button>
+      <button class="tab-btn" onclick="openTab('records', this)">🗂️ Patient 360° Records</button>
+      <button class="tab-btn" onclick="openTab('availability', this)">🕒 My Availability & Slots</button>
+    </div>
+
+    <!-- TAB 1: APPOINTMENT REQUESTS & AUTO-REMINDER PRESCRIPTION -->
+    <div id="appointments" class="tab-content active">
+      <h3>Review Appointments & Send Digital Prescription</h3>
+      <table>
+        <tr>
+          <th>Patient & Blood Group</th>
+          <th>Date & Time</th>
+          <th>Symptoms</th>
+          <th>Review, Prescribe & Push Reminder</th>
+        </tr>
+        {% for a in appointments %}
+        <tr>
+          <td>
+            <strong>{{ a.patient_name }}</strong><br>
+            <small style="color:#666;">Blood: {{ a.blood_group or 'N/A' }}</small>
+          </td>
+          <td>{{ a.date }}<br>{{ a.time }}</td>
+          <td style="color:#d93025; font-weight:600;">{{ a.symptoms }}</td>
+          <td>
+            <form method="POST" action="/update_appointment/{{ a.id }}">
+              <select name="status">
+                <option value="Pending" {% if a.status == 'Pending' %}selected{% endif %}>⏳ Pending</option>
+                <option value="Accepted" {% if a.status == 'Accepted' %}selected{% endif %}>✅ Accepted</option>
+                <option value="Rejected" {% if a.status == 'Rejected' %}selected{% endif %}>❌ Rejected</option>
+              </select>
+              <input type="text" name="prescription" value="{{ a.prescription if a.prescription != 'Waiting for doctor review...' else '' }}" placeholder="Enter Tablet Name & Dosage (e.g., Dolo 650mg)">
+              <input type="text" name="dosage_time" placeholder="Timing (e.g., Morning & Night after food)">
+              <label class="checkbox-row">
+                <input type="checkbox" name="push_reminder" value="yes" checked>
+                Auto-add this tablet to Patient's Reminder Tab
+              </label>
+              <button type="submit" class="save-btn">Update & Send Rx</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4">No appointments requested yet.</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+
+    <!-- TAB 2: EMERGENCY TRIAGE (CRITICAL CASES) -->
+    <div id="triage" class="tab-content">
+      <h3 style="color:#d93025;">🚨 High-Priority / Critical Symptom Alerts</h3>
+      <p style="color:#555; font-size:0.9rem;">Patients reporting chest pain, breathing issues, or severe symptoms are flagged here automatically.</p>
+      
+      {% for c in critical_cases %}
+      <div class="alert-card">
+        <div>
+          <span class="badge-red">CRITICAL SYMPTOM</span>
+          <strong style="font-size:1.1rem; margin-left:0.5rem;">{{ c.patient_name }}</strong>
+          <p style="margin-top:0.4rem;"><strong>Reported Symptom:</strong> {{ c.symptoms }} ({{ c.date }} at {{ c.time }})</p>
+          <p style="font-size:0.9rem; color:#444;">Previous Hospital: {{ c.hospital_name or 'Not listed' }} | Blood Group: {{ c.blood_group or 'N/A' }}</p>
+        </div>
+        {% if c.family_phone %}
+          <a href="tel:{{ c.family_phone }}" class="save-btn" style="background:#d93025; text-decoration:none;">📞 Call Family ({{ c.family_phone }})</a>
+        {% endif %}
+      </div>
+      {% else %}
+      <p style="margin-top:1rem; color:#0d7a5f; font-weight:600;">✅ No critical emergency appointments at the moment.</p>
+      {% endfor %}
+    </div>
+
+    <!-- TAB 3: PATIENT 360 RECORDS -->
+    <div id="records" class="tab-content">
+      <h3>Registered Patients & Medical History</h3>
+      <table>
+        <tr><th>Patient Name</th><th>Blood Group</th><th>Medical History</th><th>Previous Hospital</th><th>Emergency Contact</th></tr>
+        {% for r in records %}
+        <tr>
+          <td><strong>{{ r.name }}</strong></td>
+          <td>{{ r.blood_group or 'Not updated' }}</td>
+          <td>{{ r.medical_history or 'None' }}</td>
+          <td>{{ r.hospital_name or 'Not updated' }}</td>
+          <td>{{ r.family_phone or 'Not updated' }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+
+    <!-- TAB 4: DOCTOR AVAILABILITY -->
+    <div id="availability" class="tab-content">
+      <h3>Update Clinic Availability & Timings</h3>
+      <form method="POST" action="/update_availability" style="max-width:450px; margin-top:1rem;">
+        <label style="font-weight:600;">Current Status</label>
+        <select name="status">
+          <option value="Available" {% if doc_status and doc_status.status == 'Available' %}selected{% endif %}>🟢 Available for Consultation</option>
+          <option value="Busy / In Surgery" {% if doc_status and doc_status.status == 'Busy / In Surgery' %}selected{% endif %}>🟡 Busy / In Surgery</option>
+          <option value="On Emergency Leave" {% if doc_status and doc_status.status == 'On Emergency Leave' %}selected{% endif %}>🔴 On Leave / Not Available</option>
+        </select>
+
+        <label style="font-weight:600;">Today's Consultation Timings</label>
+        <input type="text" name="timings" value="{{ doc_status.timings if doc_status else '10:00 AM - 05:00 PM' }}" required>
+
+        <button type="submit" class="save-btn">Save Availability</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function openTab(tabId, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      btn.classList.add('active');
+    }
+  </script>
+</body>
+</html>

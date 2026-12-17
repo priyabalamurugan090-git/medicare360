@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>HealthPortal Login</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 0; }
+    body { background: #f0f4f8; display: flex; justify-content: center; align-items: center; height: 100vh; }
+    .login-box { background: #fff; padding: 2.5rem; border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.08); width: 100%; max-width: 380px; }
+    h2 { text-align: center; margin-bottom: 1.5rem; color: #0f4c81; }
+    .input-group { margin-bottom: 1rem; }
+    label { display: block; margin-bottom: 0.4rem; font-weight: 600; font-size: 0.9rem; }
+    input { width: 100%; padding: 0.75rem; border: 1px solid #ccc; border-radius: 6px; }
+    .btn { width: 100%; padding: 0.8rem; background: #0f4c81; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 0.5rem; }
+    .btn:hover { background: #09355c; }
+    .error { color: #d93025; text-align: center; margin-top: 0.8rem; font-size: 0.9rem; }
+    .register-link { text-align: center; margin-top: 1.2rem; font-size: 0.9rem; color: #555; }
+    .register-link a { color: #0d7a5f; font-weight: 600; text-decoration: none; }
+    .register-link a:hover { text-decoration: underline; }
+    .hint { margin-top: 1.2rem; font-size: 0.85rem; color: #555; background: #eef5fc; padding: 0.75rem; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <div class="login-box">
+    <h2>HealthPortal Login</h2>
+    <form method="POST" action="/">
+      <div class="input-group">
+        <label>Username</label>
+        <input type="text" name="username" required placeholder="Enter username">
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <input type="password" name="password" required placeholder="Enter password">
+      </div>
+      <button type="submit" class="btn">Login</button>
+    </form>
+
+    {% if error %}
+      <p class="error">{{ error }}</p>
+    {% endif %}
+
+    <div class="register-link">
+      New user? <a href="/register">Create an account</a>
+    </div>
+
+    <div class="hint">
+      <strong>Test Logins:</strong><br>
+      Doctor: <code>doctor1</code> / <code>1234</code><br>
+      Patient: <code>patient1</code> / <code>1234</code>
+    </div>
+  </div>
+</body>
+</html>
